@@ -88,7 +88,7 @@ def create_sequences(df):
     # Make sure timestamp is sorted
     # --------------------------------------------------------
 
-    df = df.sort_values("ts").reset_index(drop=True)
+    df = df.sort_values("ts", kind="stable").reset_index(drop=True)
 
     # --------------------------------------------------------
     # Find valid rows
