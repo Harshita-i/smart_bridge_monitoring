@@ -1,8 +1,9 @@
+from config import PROJECT_DIR
 import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 INPUT_FILE = BASE_DIR / "models" / "fracture_sensor_errors_over_time.csv"
 
@@ -11,10 +12,8 @@ df["start_time"] = pd.to_datetime(df["start_time"])
 
 threshold = df["reconstruction_error"].iloc[0] * 0
 
-# Read the actual threshold
 threshold = 0.0010956288
 
-# Graph 1: Overall reconstruction error
 plt.figure(figsize=(14, 5))
 
 plt.plot(
@@ -39,7 +38,6 @@ plt.savefig(BASE_DIR / "models" / "overall_error_over_time.png")
 plt.show()
 
 
-# Graph 2: ch_22 sensor reconstruction error
 plt.figure(figsize=(14, 5))
 
 plt.plot(

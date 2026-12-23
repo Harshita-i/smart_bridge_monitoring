@@ -1,7 +1,8 @@
+from config import PROJECT_DIR, RAW_DIR
 import pandas as pd
 from pathlib import Path
 
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 RAW_DIR = BASE_DIR / "data" / "processed"
 SCALED_FILE = (

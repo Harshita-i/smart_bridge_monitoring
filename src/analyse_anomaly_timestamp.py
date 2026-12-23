@@ -1,11 +1,8 @@
+from config import PROJECT_DIR
 import pandas as pd
 from pathlib import Path
 
-# ============================================================
-# PATHS
-# ============================================================
-
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 RESULTS_FILE = BASE_DIR / "models" / "test_anomaly_results.csv"
 
@@ -15,19 +12,11 @@ OUTPUT_FILE = BASE_DIR / "models" / "fracture_anomaly_timestamps.csv"
 
 FILENAME = "2023_03_09T23_45_25_sequences.npz"
 
-# ============================================================
-# LOAD DATA
-# ============================================================
-
 results = pd.read_csv(RESULTS_FILE)
 mapping = pd.read_csv(MAPPING_FILE)
 
 print("Evaluation results:", results.shape)
 print("Timestamp mapping:", mapping.shape)
-
-# ============================================================
-# FILTER FRACTURE RECORDING
-# ============================================================
 
 fracture = results[
     (results["split"] == "test_fracture") &
@@ -44,10 +33,6 @@ if len(fracture) != len(mapping):
 
 fracture["sequence_index"] = range(len(fracture))
 
-# ============================================================
-# MERGE TIMESTAMPS
-# ============================================================
-
 combined = fracture.merge(
     mapping,
     on="sequence_index",
@@ -58,10 +43,6 @@ combined = fracture.merge(
 combined["start_time"] = pd.to_datetime(combined["start_time"])
 combined["end_time"] = pd.to_datetime(combined["end_time"])
 
-# ============================================================
-# EXTRACT ANOMALOUS WINDOWS
-# ============================================================
-
 anomalies = combined[
     combined["anomaly"] == True
 ].copy()
@@ -70,10 +51,6 @@ anomalies = anomalies.sort_values(
     "reconstruction_error",
     ascending=False
 )
-
-# ============================================================
-# DISPLAY RESULTS
-# ============================================================
 
 print("\nFRACTURE ANOMALY TIMESTAMP ANALYSIS")
 print("=" * 70)
@@ -100,10 +77,6 @@ print(
         ]
     ].head(20).to_string(index=False)
 )
-
-# ============================================================
-# SAVE
-# ============================================================
 
 anomalies.to_csv(OUTPUT_FILE, index=False)
 

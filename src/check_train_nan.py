@@ -1,8 +1,9 @@
+from config import PROJECT_DIR
 import pandas as pd
 from pathlib import Path
 
-PROCESSED_DIR = Path(r"C:\bridge_monitor\data\processed")
-SPLIT_FILE = Path(r"C:\bridge_monitor\data\splits\recording_split.csv")
+PROCESSED_DIR = Path(PROJECT_DIR / "data" / "processed")
+SPLIT_FILE = Path(PROJECT_DIR / "data" / "splits" / "recording_split.csv")
 
 splits = pd.read_csv(SPLIT_FILE)
 
@@ -44,7 +45,6 @@ for filename in train_files:
         print(f"Sensor: {col}")
         print(f"NaN count: {count}")
 
-        # Show timestamps where NaNs occur
         cols = ["ts", "fileid", col]
 
         available = [

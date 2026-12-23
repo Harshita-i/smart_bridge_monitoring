@@ -1,12 +1,9 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-# ============================================================
-# PATHS
-# ============================================================
-
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 SCALED_FILE = (
     BASE_DIR / "data" / "scaled" /
@@ -23,10 +20,6 @@ OUTPUT_FILE = (
     "fracture_sequence_timestamps.csv"
 )
 
-# ============================================================
-# SETTINGS
-# ============================================================
-
 WINDOW_SIZE = 200
 
 FEATURES = [
@@ -39,10 +32,6 @@ FEATURES = [
 ]
 
 SCALED_FEATURES = [f"{col}_scaled" for col in FEATURES]
-
-# ============================================================
-# LOAD DATA
-# ============================================================
 
 df = pd.read_csv(SCALED_FILE)
 
@@ -57,17 +46,12 @@ values = df[SCALED_FEATURES].to_numpy(dtype=np.float32)
 print("Recording rows:", len(df))
 print("Saved sequences:", len(saved_X))
 
-# ============================================================
-# MAP SEQUENCES
-# ============================================================
-
 mapping = []
 
 for sequence_index, saved_sequence in enumerate(saved_X):
 
     target_first_row = saved_sequence[0]
 
-    # Find rows matching the first row of the saved sequence
     differences = np.max(
         np.abs(values - target_first_row),
         axis=1
@@ -86,7 +70,6 @@ for sequence_index, saved_sequence in enumerate(saved_X):
 
         current_window = values[start:end]
 
-        # Verify the complete sequence
         if np.allclose(
             current_window,
             saved_sequence,
@@ -113,10 +96,6 @@ for sequence_index, saved_sequence in enumerate(saved_X):
 
     if (sequence_index + 1) % 100 == 0:
         print(f"Matched {sequence_index + 1} sequences")
-
-# ============================================================
-# VERIFY AND SAVE
-# ============================================================
 
 mapping_df = pd.DataFrame(mapping)
 

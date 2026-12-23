@@ -1,3 +1,4 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
@@ -6,21 +7,13 @@ from tensorflow.keras.models import Model
 from tensorflow.keras.layers import Input, LSTM, RepeatVector, TimeDistributed, Dense
 from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint
 
-# ============================================================
-# PATHS
-# ============================================================
-
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 SEQUENCE_DIR = BASE_DIR / "data" / "sequences"
 MODEL_DIR = BASE_DIR / "models"
 
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-
-# ============================================================
-# SETTINGS
-# ============================================================
 
 WINDOW_SIZE = 200
 N_FEATURES = 24
@@ -37,10 +30,6 @@ np.random.seed(RANDOM_SEED)
 tf.random.set_seed(RANDOM_SEED)
 
 
-# ============================================================
-# DISPLAY INFORMATION
-# ============================================================
-
 print("=" * 70)
 print("LSTM AUTOENCODER TRAINING")
 print("=" * 70)
@@ -52,10 +41,6 @@ print(f"Latent dimension    : {LATENT_DIM}")
 print(f"Batch size          : {BATCH_SIZE}")
 print(f"Maximum epochs      : {EPOCHS}")
 
-
-# ============================================================
-# LOAD SEQUENCE SUMMARY
-# ============================================================
 
 summary_file = SEQUENCE_DIR / "sequence_summary.csv"
 
@@ -72,10 +57,6 @@ validation_files = summary_df[
 print("\nTraining recordings :", len(train_files))
 print("Validation recordings:", len(validation_files))
 
-
-# ============================================================
-# LOAD SEQUENCES
-# ============================================================
 
 def load_sequences(file_list):
 
@@ -115,10 +96,6 @@ X_val = load_sequences(validation_files)
 print(f"X_val shape:   {X_val.shape}")
 
 
-# ============================================================
-# VERIFY DATA
-# ============================================================
-
 print("\nData verification:")
 
 print(f"Training NaN values     : {np.isnan(X_train).sum():,}")
@@ -134,20 +111,12 @@ if np.isnan(X_val).any() or np.isinf(X_val).any():
     raise ValueError("Invalid values detected in validation data.")
 
 
-# ============================================================
-# BUILD LSTM AUTOENCODER
-# ============================================================
-
 print("\nBuilding LSTM Autoencoder...")
 
 inputs = Input(
     shape=(WINDOW_SIZE, N_FEATURES),
     name="sensor_input"
 )
-
-# ------------------------------------------------------------
-# Encoder
-# ------------------------------------------------------------
 
 encoded = LSTM(
     LATENT_DIM,
@@ -156,18 +125,10 @@ encoded = LSTM(
     name="encoder_lstm"
 )(inputs)
 
-# ------------------------------------------------------------
-# Convert latent vector back to sequence
-# ------------------------------------------------------------
-
 repeated = RepeatVector(
     WINDOW_SIZE,
     name="repeat_latent"
 )(encoded)
-
-# ------------------------------------------------------------
-# Decoder
-# ------------------------------------------------------------
 
 decoded = LSTM(
     LATENT_DIM,
@@ -181,10 +142,6 @@ outputs = TimeDistributed(
     name="reconstruction"
 )(decoded)
 
-
-# ============================================================
-# MODEL
-# ============================================================
 
 autoencoder = Model(
     inputs,
@@ -202,18 +159,10 @@ autoencoder.compile(
 )
 
 
-# ============================================================
-# MODEL SUMMARY
-# ============================================================
-
 print("\nModel architecture:")
 
 autoencoder.summary()
 
-
-# ============================================================
-# CALLBACKS
-# ============================================================
 
 checkpoint_path = MODEL_DIR / "lstm_autoencoder_best.keras"
 
@@ -231,10 +180,6 @@ checkpoint = ModelCheckpoint(
     verbose=1
 )
 
-
-# ============================================================
-# TRAIN
-# ============================================================
 
 print("\n" + "=" * 70)
 print("STARTING TRAINING")
@@ -263,18 +208,10 @@ history = autoencoder.fit(
 )
 
 
-# ============================================================
-# SAVE FINAL MODEL
-# ============================================================
-
 final_model_path = MODEL_DIR / "lstm_autoencoder_final.keras"
 
 autoencoder.save(final_model_path)
 
-
-# ============================================================
-# SAVE TRAINING HISTORY
-# ============================================================
 
 history_df = pd.DataFrame(history.history)
 
@@ -285,10 +222,6 @@ history_df.to_csv(
     index=False
 )
 
-
-# ============================================================
-# FINAL RESULTS
-# ============================================================
 
 print("\n" + "=" * 70)
 print("TRAINING COMPLETE")

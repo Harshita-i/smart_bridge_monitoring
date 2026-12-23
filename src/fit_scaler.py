@@ -1,3 +1,4 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 import joblib
@@ -6,20 +7,12 @@ from pathlib import Path
 from sklearn.preprocessing import MinMaxScaler
 
 
-# ============================================================
-# PATHS
-# ============================================================
+PROCESSED_DIR = Path(PROJECT_DIR / "data" / "processed")
+SPLIT_FILE = Path(PROJECT_DIR / "data" / "splits" / "recording_split.csv")
 
-PROCESSED_DIR = Path(r"C:\bridge_monitor\data\processed")
-SPLIT_FILE = Path(r"C:\bridge_monitor\data\splits\recording_split.csv")
-
-MODEL_DIR = Path(r"C:\bridge_monitor\models")
+MODEL_DIR = Path(PROJECT_DIR / "models")
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-
-# ============================================================
-# SENSOR CHANNELS
-# ============================================================
 
 FEATURE_COLS = (
     [f"ch_{i}" for i in range(1, 12)] +
@@ -32,10 +25,6 @@ print(f"Number of model features: {len(FEATURE_COLS)}")
 print(FEATURE_COLS)
 
 
-# ============================================================
-# LOAD SPLIT
-# ============================================================
-
 splits = pd.read_csv(SPLIT_FILE)
 
 train_files = splits[
@@ -45,10 +34,6 @@ train_files = splits[
 print(f"\nTraining recordings: {len(train_files)}")
 
 
-# ============================================================
-# COLLECT HEALTHY TRAINING DATA
-# ============================================================
-
 training_parts = []
 
 for filename in train_files:
@@ -57,18 +42,10 @@ for filename in train_files:
 
     df = pd.read_csv(path)
 
-    # --------------------------------------------------------
-    # Timestamp
-    # --------------------------------------------------------
-
     df["ts"] = pd.to_datetime(
         df["ts"],
         format="mixed"
     )
-
-    # --------------------------------------------------------
-    # Interpolate only isolated ch_11 missing values
-    # --------------------------------------------------------
 
     if "ch_11" in df.columns:
 
@@ -81,18 +58,10 @@ for filename in train_files:
             )
         )
 
-    # --------------------------------------------------------
-    # Select model features
-    # --------------------------------------------------------
-
     part = df[FEATURE_COLS].copy()
 
     training_parts.append(part)
 
-
-# ============================================================
-# COMBINE TRAINING DATA
-# ============================================================
 
 train_data = pd.concat(
     training_parts,
@@ -101,10 +70,6 @@ train_data = pd.concat(
 
 print(f"\nTraining rows: {len(train_data):,}")
 
-
-# ============================================================
-# CHECK REMAINING NaNs
-# ============================================================
 
 print("\nRemaining NaNs:")
 
@@ -116,10 +81,6 @@ print(
     ]
 )
 
-
-# ============================================================
-# DROP ROWS WITH NaN
-# ============================================================
 
 rows_before = len(train_data)
 
@@ -138,18 +99,10 @@ print(
 )
 
 
-# ============================================================
-# FIT SCALER
-# ============================================================
-
 scaler = MinMaxScaler()
 
 scaler.fit(train_data)
 
-
-# ============================================================
-# SAVE SCALER
-# ============================================================
 
 scaler_path = MODEL_DIR / "normal_behavior_scaler.pkl"
 

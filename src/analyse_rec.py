@@ -1,24 +1,13 @@
+from config import RAW_DIR
 import pandas as pd
 from pathlib import Path
 import numpy as np
 
-# ============================================================
-# PATH
-# ============================================================
-
-RAW_DIR = Path(r"C:\Users\immad\Downloads\DiB")
-
-# ============================================================
-# SENSOR CHANNELS
-# ============================================================
+RAW_DIR = Path(RAW_DIR)
 
 STRAIN_CHANNELS = ["ch_9", "ch_10", "ch_11"]
 ACCEL_CHANNEL = "ch_22"
 TEMP_CHANNEL = "ch_30"
-
-# ============================================================
-# OUTPUT
-# ============================================================
 
 results = []
 
@@ -41,16 +30,8 @@ for i, path in enumerate(csv_files, start=1):
 
     df = pd.read_csv(path)
 
-    # --------------------------------------------------------
-    # Convert sensor columns to numeric
-    # --------------------------------------------------------
-
     for col in STRAIN_CHANNELS + [ACCEL_CHANNEL, TEMP_CHANNEL]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
-
-    # --------------------------------------------------------
-    # Basic information
-    # --------------------------------------------------------
 
     start_time = df["ts"].iloc[0]
     end_time = df["ts"].iloc[-1]
@@ -62,10 +43,6 @@ for i, path in enumerate(csv_files, start=1):
 
     file_ids = df["fileid"].unique().tolist()
 
-    # --------------------------------------------------------
-    # Strain statistics
-    # --------------------------------------------------------
-
     sg9_mean = df["ch_9"].mean()
     sg9_std = df["ch_9"].std()
 
@@ -75,33 +52,18 @@ for i, path in enumerate(csv_files, start=1):
     sg11_mean = df["ch_11"].mean()
     sg11_std = df["ch_11"].std()
 
-    # --------------------------------------------------------
-    # A5 acceleration
-    # --------------------------------------------------------
-
     a5_valid = df["ch_22"].replace(
         [np.inf, -np.inf],
         np.nan
     ).dropna()
 
-    # Raw maximum
     a5_max = a5_valid.max()
 
-    # RMS using all finite values
     a5_rms = np.sqrt(np.mean(a5_valid ** 2))
 
-    # Number of very large acceleration values
     extreme_count = (a5_valid.abs() > 100).sum()
 
-    # --------------------------------------------------------
-    # Temperature
-    # --------------------------------------------------------
-
     temp_mean = df["ch_30"].mean()
-
-    # --------------------------------------------------------
-    # Save result
-    # --------------------------------------------------------
 
     results.append({
         "filename": path.name,
@@ -126,27 +88,15 @@ for i, path in enumerate(csv_files, start=1):
         "temperature_mean": temp_mean
     })
 
-# ============================================================
-# CREATE SUMMARY TABLE
-# ============================================================
-
 summary = pd.DataFrame(results)
 
 summary["start_time"] = pd.to_datetime(summary["start_time"])
 
 summary = summary.sort_values("start_time")
 
-# ============================================================
-# SAVE
-# ============================================================
-
 output_path = RAW_DIR / "recording_analysis.csv"
 
 summary.to_csv(output_path, index=False)
-
-# ============================================================
-# PRINT IMPORTANT INFORMATION
-# ============================================================
 
 print("\n")
 print("=" * 90)

@@ -1,8 +1,9 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 SCALED_FILE = BASE_DIR / "data" / "scaled" / "2023_03_09T23_45_25.csv"
 SEQUENCE_FILE = BASE_DIR / "data" / "sequences" / "2023_03_09T23_45_25_sequences.npz"
@@ -29,7 +30,6 @@ values = df[SCALED_FEATURES].to_numpy(dtype=np.float32)
 sequence_index = 129
 target = saved_X[sequence_index]
 
-# Find every row matching the first row
 differences = np.max(
     np.abs(values - target[0]),
     axis=1

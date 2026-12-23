@@ -1,13 +1,10 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 import tensorflow as tf
 from pathlib import Path
 
-# ============================================================
-# PATHS
-# ============================================================
-
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 SEQUENCE_FILE = (
     BASE_DIR / "data" / "sequences" /
@@ -34,10 +31,6 @@ OUTPUT_FILE = (
     "fracture_sensor_errors_over_time.csv"
 )
 
-# ============================================================
-# FEATURES
-# ============================================================
-
 FEATURES = [
     "ch_1", "ch_2", "ch_3", "ch_4",
     "ch_5", "ch_6", "ch_7", "ch_8",
@@ -46,10 +39,6 @@ FEATURES = [
     "ch_18", "ch_19", "ch_20", "ch_21",
     "ch_22", "ch_25", "ch_28", "ch_29", "ch_30"
 ]
-
-# ============================================================
-# LOAD DATA
-# ============================================================
 
 X = np.load(SEQUENCE_FILE)["X"]
 
@@ -66,31 +55,21 @@ threshold = float(
 print("Sequences:", X.shape)
 print("Threshold:", threshold)
 
-# ============================================================
-# RECONSTRUCTION
-# ============================================================
-
 reconstructed = model.predict(
     X,
     batch_size=32,
     verbose=1
 )
 
-# Sensor-wise mean squared reconstruction error
 sensor_errors = np.mean(
     np.square(X - reconstructed),
     axis=1
 )
 
-# Overall sequence reconstruction error
 overall_errors = np.mean(
     np.square(X - reconstructed),
     axis=(1, 2)
 )
-
-# ============================================================
-# CREATE RESULTS
-# ============================================================
 
 results = mapping.copy()
 
@@ -102,10 +81,6 @@ results["anomaly"] = (
 
 for i, feature in enumerate(FEATURES):
     results[f"{feature}_error"] = sensor_errors[:, i]
-
-# ============================================================
-# DISPLAY IMPORTANT RESULTS
-# ============================================================
 
 print("\nTOP ANOMALOUS WINDOWS")
 print("=" * 60)
@@ -129,10 +104,6 @@ print(
         ]
     ].head(20).to_string(index=False)
 )
-
-# ============================================================
-# SAVE
-# ============================================================
 
 results.to_csv(
     OUTPUT_FILE,

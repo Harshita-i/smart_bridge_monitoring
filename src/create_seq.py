@@ -1,13 +1,10 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 import joblib
 
-# ============================================================
-# PATHS
-# ============================================================
-
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 SCALED_DIR = BASE_DIR / "data" / "scaled"
 SPLIT_FILE = BASE_DIR / "data" / "splits" / "recording_split.csv"
@@ -16,14 +13,9 @@ OUTPUT_DIR = BASE_DIR / "data" / "sequences"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# ============================================================
-# SETTINGS
-# ============================================================
+WINDOW_SIZE = 200
+STEP_SIZE = 200
 
-WINDOW_SIZE = 200       # 200 samples = 1 second at 200 Hz
-STEP_SIZE = 200         # non-overlapping windows for now
-
-# 24 reliable features used by the first model
 FEATURES = [
     "ch_1",
     "ch_2",
@@ -54,10 +46,6 @@ FEATURES = [
 SCALED_FEATURES = [f"{col}_scaled" for col in FEATURES]
 
 
-# ============================================================
-# LOAD RECORDING SPLIT
-# ============================================================
-
 print("=" * 70)
 print("LSTM SEQUENCE GENERATION")
 print("=" * 70)
@@ -68,59 +56,28 @@ print("\nRecording split:")
 print(split_df["split"].value_counts())
 
 
-# ============================================================
-# FUNCTION TO CREATE SEQUENCES
-# ============================================================
-
 def create_sequences(df):
-    """
-    Create fixed-length sequences.
-
-    A sequence is created only when:
-    - all 200 samples belong to the same segment
-    - all 24 features are valid
-    - no missing values occur
-    """
-
     sequences = []
-
-    # --------------------------------------------------------
-    # Make sure timestamp is sorted
-    # --------------------------------------------------------
 
     df = df.sort_values("ts", kind="stable").reset_index(drop=True)
 
-    # --------------------------------------------------------
-    # Find valid rows
-    # --------------------------------------------------------
-
     valid_mask = df["valid_for_model"].astype(bool).to_numpy()
-
-    # --------------------------------------------------------
-    # Work segment-by-segment
-    # --------------------------------------------------------
 
     if "segment_id" in df.columns:
         segments = df.groupby("segment_id", sort=False)
     else:
-        # Fallback: treat entire recording as one segment
         segments = [(0, df)]
 
     for segment_id, segment in segments:
 
         segment = segment.reset_index(drop=True)
 
-        # Need at least WINDOW_SIZE rows
         if len(segment) < WINDOW_SIZE:
             continue
 
         values = segment[SCALED_FEATURES].to_numpy(dtype=np.float32)
 
         segment_valid = valid_mask[segment.index]
-
-        # ----------------------------------------------------
-        # Generate windows
-        # ----------------------------------------------------
 
         for start in range(
             0,
@@ -130,13 +87,11 @@ def create_sequences(df):
 
             end = start + WINDOW_SIZE
 
-            # Check validity of every row
             if not segment_valid[start:end].all():
                 continue
 
             window = values[start:end]
 
-            # Extra safety check
             if not np.isfinite(window).all():
                 continue
 
@@ -150,10 +105,6 @@ def create_sequences(df):
 
     return np.stack(sequences).astype(np.float32)
 
-
-# ============================================================
-# PROCESS EACH RECORDING
-# ============================================================
 
 total_sequences = 0
 
@@ -175,24 +126,12 @@ for index, row in split_df.iterrows():
         print("WARNING: File not found. Skipping.")
         continue
 
-    # --------------------------------------------------------
-    # Load scaled recording
-    # --------------------------------------------------------
-
     df = pd.read_csv(input_file)
-
-    # --------------------------------------------------------
-    # Create sequences
-    # --------------------------------------------------------
 
     X = create_sequences(df)
 
     print(f"Rows in recording : {len(df):,}")
     print(f"Sequences created : {len(X):,}")
-
-    # --------------------------------------------------------
-    # Save recording-specific sequences
-    # --------------------------------------------------------
 
     output_file = OUTPUT_DIR / f"{Path(filename).stem}_sequences.npz"
 
@@ -214,10 +153,6 @@ for index, row in split_df.iterrows():
     })
 
 
-# ============================================================
-# SAVE SUMMARY
-# ============================================================
-
 summary_df = pd.DataFrame(summary)
 
 summary_file = OUTPUT_DIR / "sequence_summary.csv"
@@ -226,10 +161,6 @@ summary_df.to_csv(
     summary_file,
     index=False
 )
-
-# ============================================================
-# FINAL SUMMARY
-# ============================================================
 
 print("\n" + "=" * 70)
 print("SEQUENCE GENERATION COMPLETE")

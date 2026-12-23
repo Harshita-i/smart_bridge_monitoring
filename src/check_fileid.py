@@ -1,7 +1,8 @@
+from config import RAW_DIR
 import pandas as pd
 from pathlib import Path
 
-RAW_DIR = Path(r"C:\Users\immad\Downloads\DiB")
+RAW_DIR = Path(RAW_DIR)
 
 files = [
     "2023_02_20T03_10_53.csv",
@@ -35,10 +36,6 @@ for filename in files:
         print("Start:", part["ts"].iloc[0])
         print("End  :", part["ts"].iloc[-1])
 
-# ----------------------------------------------------------
-# Combine the two pieces
-# ----------------------------------------------------------
-
 combined = pd.concat(parts, ignore_index=True)
 
 combined = combined.sort_values("ts")
@@ -52,10 +49,6 @@ print("Total rows:", len(combined))
 print("Start:", combined["ts"].iloc[0])
 print("End  :", combined["ts"].iloc[-1])
 
-# ----------------------------------------------------------
-# Check timestamp differences
-# ----------------------------------------------------------
-
 time_diff = combined["ts"].diff().dt.total_seconds()
 
 print("\nTimestamp difference statistics:")
@@ -63,10 +56,6 @@ print(time_diff.describe())
 
 print("\nMost common timestamp differences:")
 print(time_diff.value_counts().head(10))
-
-# ----------------------------------------------------------
-# Check largest gaps
-# ----------------------------------------------------------
 
 large_gaps = time_diff[time_diff > 0.01]
 

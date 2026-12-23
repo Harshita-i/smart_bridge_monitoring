@@ -1,10 +1,10 @@
+from config import PROJECT_DIR
 import pandas as pd
 from pathlib import Path
 
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 FILENAME = "2023_03_09T23_45_25.csv"
 
-# Find the original recording
 matches = list(BASE_DIR.rglob(FILENAME))
 
 if not matches:
@@ -19,12 +19,10 @@ df = pd.read_csv(FILE_PATH)
 print("\nColumns:")
 print(df.columns.tolist())
 
-# Identify timestamp column
 time_col = "ts" if "ts" in df.columns else "timestamp"
 
 df[time_col] = pd.to_datetime(df[time_col])
 
-# Select readings around the anomaly
 start_time = pd.Timestamp("2023-03-09 23:47:10")
 end_time = pd.Timestamp("2023-03-09 23:47:25")
 
@@ -51,7 +49,6 @@ print(
     ][[time_col, "ch_22"]].to_string(index=False)
 )
 
-# Display 15 readings with the largest absolute values
 print("\nTOP 15 CH_22 READINGS BY ABSOLUTE VALUE:")
 
 top_readings = event_data.copy()
@@ -63,7 +60,6 @@ print(
     ].to_string(index=False)
 )
 
-# Plot raw sensor readings
 import matplotlib.pyplot as plt
 
 plt.figure(figsize=(14, 5))
@@ -82,7 +78,6 @@ plt.tight_layout()
 
 plt.savefig(BASE_DIR / "models" / "ch22_raw_event.png")
 plt.show()
-# Compare all sensor readings during the unusual event
 sensor_columns = [
     col for col in event_data.columns
     if col.startswith("ch_")
@@ -102,15 +97,12 @@ print(
     .to_string(index=False)
 )
 
-# Compare sensor variation during the event
 print("\nSENSOR-WISE STANDARD DEVIATION:")
 print(
     short_event[sensor_columns]
     .std()
     .sort_values(ascending=False)
 )
-
-# Compare event period with the preceding 1-second period
 
 baseline_start = pd.Timestamp("2023-03-09 23:47:10.500")
 baseline_end = pd.Timestamp("2023-03-09 23:47:11.500")
@@ -128,7 +120,6 @@ event = df[
     (df[time_col] < event_end)
 ]
 
-# Use only the 24 features supplied to the LSTM
 features = [
     "ch_1", "ch_2", "ch_3", "ch_4",
     "ch_5", "ch_6", "ch_7", "ch_8",
@@ -155,8 +146,6 @@ comparison = comparison.sort_values(
 
 print("\nBASELINE VS EVENT SENSOR VARIABILITY:")
 print(comparison.to_string())
-
-# Compare original and preprocessed ch_22 readings
 
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
 
@@ -198,8 +187,6 @@ else:
 
     print("\nProcessed ch_22 statistics:")
     print(processed_event["ch_22"].describe())
-
-    # Inspect invalid readings and sequence segmentation
 
 print("\nROWS WITH MISSING ch_22:")
 

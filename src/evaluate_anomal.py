@@ -1,13 +1,10 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 import tensorflow as tf
 
-# ============================================================
-# PATHS
-# ============================================================
-
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 SEQUENCE_DIR = BASE_DIR / "data" / "sequences"
 MODEL_DIR = BASE_DIR / "models"
@@ -19,16 +16,8 @@ THRESHOLD_FILE = MODEL_DIR / "anomaly_threshold.txt"
 OUTPUT_FILE = MODEL_DIR / "test_anomaly_results.csv"
 
 
-# ============================================================
-# SETTINGS
-# ============================================================
-
 BATCH_SIZE = 32
 
-
-# ============================================================
-# LOAD MODEL
-# ============================================================
 
 print("=" * 70)
 print("ANOMALY EVALUATION")
@@ -43,26 +32,14 @@ model = tf.keras.models.load_model(
 print("Model loaded successfully.")
 
 
-# ============================================================
-# LOAD THRESHOLD
-# ============================================================
-
 with open(THRESHOLD_FILE, "r") as f:
     threshold = float(f.read().strip())
 
 print(f"\nAnomaly threshold: {threshold:.8f}")
 
 
-# ============================================================
-# LOAD SEQUENCE SUMMARY
-# ============================================================
-
 summary_df = pd.read_csv(SUMMARY_FILE)
 
-
-# ============================================================
-# EVALUATION FUNCTION
-# ============================================================
 
 def evaluate_split(split_name):
 
@@ -94,19 +71,11 @@ def evaluate_split(split_name):
         if len(X) == 0:
             continue
 
-        # ----------------------------------------------------
-        # Reconstruct sequences
-        # ----------------------------------------------------
-
         reconstructed = model.predict(
             X,
             batch_size=BATCH_SIZE,
             verbose=0
         )
-
-        # ----------------------------------------------------
-        # Reconstruction error per sequence
-        # ----------------------------------------------------
 
         errors = np.mean(
             np.square(X - reconstructed),
@@ -124,10 +93,6 @@ def evaluate_split(split_name):
         dtype=np.float32
     )
 
-    # --------------------------------------------------------
-    # Anomaly classification
-    # --------------------------------------------------------
-
     anomalous = errors > threshold
 
     anomaly_count = int(
@@ -141,10 +106,6 @@ def evaluate_split(split_name):
         if total_count > 0
         else 0
     )
-
-    # --------------------------------------------------------
-    # Statistics
-    # --------------------------------------------------------
 
     print("\n" + "-" * 70)
 
@@ -170,10 +131,6 @@ def evaluate_split(split_name):
         f"{anomaly_percentage:.2f}%"
     )
 
-    # --------------------------------------------------------
-    # Store results
-    # --------------------------------------------------------
-
     result_df = pd.DataFrame({
         "split": split_name,
         "filename": all_filenames,
@@ -185,27 +142,15 @@ def evaluate_split(split_name):
     return result_df
 
 
-# ============================================================
-# EVALUATE FRACTURE
-# ============================================================
-
 fracture_results = evaluate_split(
     "test_fracture"
 )
 
 
-# ============================================================
-# EVALUATE POST-FRACTURE
-# ============================================================
-
 post_results = evaluate_split(
     "test_post_fracture"
 )
 
-
-# ============================================================
-# COMBINE
-# ============================================================
 
 results = pd.concat(
     [
@@ -216,19 +161,11 @@ results = pd.concat(
 )
 
 
-# ============================================================
-# SAVE
-# ============================================================
-
 results.to_csv(
     OUTPUT_FILE,
     index=False
 )
 
-
-# ============================================================
-# FINAL SUMMARY
-# ============================================================
 
 print("\n" + "=" * 70)
 print("FINAL ANOMALY EVALUATION SUMMARY")

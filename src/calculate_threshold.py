@@ -1,13 +1,10 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 import tensorflow as tf
 
-# ============================================================
-# PATHS
-# ============================================================
-
-BASE_DIR = Path(r"C:\bridge_monitor")
+BASE_DIR = Path(PROJECT_DIR)
 
 SEQUENCE_DIR = BASE_DIR / "data" / "sequences"
 MODEL_DIR = BASE_DIR / "models"
@@ -19,19 +16,10 @@ SUMMARY_FILE = SEQUENCE_DIR / "sequence_summary.csv"
 OUTPUT_FILE = MODEL_DIR / "validation_reconstruction_errors.csv"
 
 
-# ============================================================
-# SETTINGS
-# ============================================================
-
 BATCH_SIZE = 32
 
-# Percentile used to define anomaly threshold
 THRESHOLD_PERCENTILE = 95
 
-
-# ============================================================
-# START
-# ============================================================
 
 print("=" * 70)
 print("ANOMALY THRESHOLD CALCULATION")
@@ -45,10 +33,6 @@ model = tf.keras.models.load_model(MODEL_PATH)
 print("Model loaded successfully.")
 
 
-# ============================================================
-# LOAD VALIDATION FILES
-# ============================================================
-
 summary_df = pd.read_csv(SUMMARY_FILE)
 
 validation_files = summary_df[
@@ -57,10 +41,6 @@ validation_files = summary_df[
 
 print(f"\nValidation sequence files: {len(validation_files)}")
 
-
-# ============================================================
-# CALCULATE RECONSTRUCTION ERROR
-# ============================================================
 
 all_errors = []
 
@@ -82,19 +62,11 @@ for i, filename in enumerate(validation_files, start=1):
     if len(X) == 0:
         continue
 
-    # --------------------------------------------------------
-    # Reconstruct sequences
-    # --------------------------------------------------------
-
     reconstructed = model.predict(
         X,
         batch_size=BATCH_SIZE,
         verbose=0
     )
-
-    # --------------------------------------------------------
-    # Mean squared error for each sequence
-    # --------------------------------------------------------
 
     errors = np.mean(
         np.square(X - reconstructed),
@@ -104,19 +76,11 @@ for i, filename in enumerate(validation_files, start=1):
     all_errors.extend(errors.tolist())
 
 
-# ============================================================
-# CONVERT TO ARRAY
-# ============================================================
-
 errors = np.array(
     all_errors,
     dtype=np.float32
 )
 
-
-# ============================================================
-# ERROR STATISTICS
-# ============================================================
 
 print("\n" + "=" * 70)
 print("RECONSTRUCTION ERROR STATISTICS")
@@ -143,10 +107,6 @@ for percentile in [90, 95, 97, 99, 99.5]:
     )
 
 
-# ============================================================
-# 95th PERCENTILE THRESHOLD
-# ============================================================
-
 threshold = np.percentile(
     errors,
     THRESHOLD_PERCENTILE
@@ -164,10 +124,6 @@ print(f"{threshold:.8f}")
 print("=" * 70)
 
 
-# ============================================================
-# SAVE ERRORS
-# ============================================================
-
 errors_df = pd.DataFrame({
     "reconstruction_error": errors
 })
@@ -180,10 +136,6 @@ errors_df.to_csv(
 print("\nValidation errors saved to:")
 print(OUTPUT_FILE)
 
-
-# ============================================================
-# SAVE THRESHOLD
-# ============================================================
 
 threshold_file = MODEL_DIR / "anomaly_threshold.txt"
 

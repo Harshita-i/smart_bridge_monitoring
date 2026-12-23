@@ -1,22 +1,19 @@
+from config import PROJECT_DIR
 import pandas as pd
 import joblib
 
 from pathlib import Path
 
 
-# ============================================================
-# PATHS
-# ============================================================
-
-PROCESSED_DIR = Path(r"C:\bridge_monitor\data\processed")
-SPLIT_FILE = Path(r"C:\bridge_monitor\data\splits\recording_split.csv")
+PROCESSED_DIR = Path(PROJECT_DIR / "data" / "processed")
+SPLIT_FILE = Path(PROJECT_DIR / "data" / "splits" / "recording_split.csv")
 
 SCALER_FILE = Path(
-    r"C:\bridge_monitor\models\normal_behavior_scaler.pkl"
+    PROJECT_DIR / "models" / "normal_behavior_scaler.pkl"
 )
 
 OUTPUT_DIR = Path(
-    r"C:\bridge_monitor\data\scaled"
+    PROJECT_DIR / "data" / "scaled"
 )
 
 OUTPUT_DIR.mkdir(
@@ -24,10 +21,6 @@ OUTPUT_DIR.mkdir(
     exist_ok=True
 )
 
-
-# ============================================================
-# FEATURES
-# ============================================================
 
 FEATURE_COLS = (
     [f"ch_{i}" for i in range(1, 12)] +
@@ -39,18 +32,10 @@ FEATURE_COLS = (
 print(f"Number of features: {len(FEATURE_COLS)}")
 
 
-# ============================================================
-# LOAD SCALER
-# ============================================================
-
 scaler = joblib.load(SCALER_FILE)
 
 print("Scaler loaded successfully.")
 
-
-# ============================================================
-# LOAD SPLITS
-# ============================================================
 
 splits = pd.read_csv(SPLIT_FILE)
 
@@ -58,10 +43,6 @@ print(
     f"Total recordings: {len(splits)}"
 )
 
-
-# ============================================================
-# PROCESS RECORDINGS
-# ============================================================
 
 for _, row in splits.iterrows():
 
@@ -77,20 +58,10 @@ for _, row in splits.iterrows():
 
     df = pd.read_csv(input_file)
 
-    # --------------------------------------------------------
-    # Timestamp
-    # --------------------------------------------------------
-
     df["ts"] = pd.to_datetime(
         df["ts"],
         format="mixed"
     )
-
-    # --------------------------------------------------------
-    # Interpolate isolated ch_11 NaNs
-    #
-    # These were only 8 isolated samples in the training data.
-    # --------------------------------------------------------
 
     if "ch_11" in df.columns:
 
@@ -102,10 +73,6 @@ for _, row in splits.iterrows():
                 limit_direction="both"
             )
         )
-
-    # --------------------------------------------------------
-    # Verify features
-    # --------------------------------------------------------
 
     missing_features = [
         col
@@ -119,10 +86,6 @@ for _, row in splits.iterrows():
             f"{filename} is missing: "
             f"{missing_features}"
         )
-
-    # --------------------------------------------------------
-    # Check remaining NaNs
-    # --------------------------------------------------------
 
     feature_data = df[FEATURE_COLS].copy()
 
@@ -140,20 +103,9 @@ for _, row in splits.iterrows():
             ]
         )
 
-        # We do NOT fill large missing regions.
-        # Those rows will be marked invalid.
-
-    # --------------------------------------------------------
-    # Create validity mask
-    # --------------------------------------------------------
-
     valid_mask = (
         ~feature_data.isna().any(axis=1)
     )
-
-    # --------------------------------------------------------
-    # Create scaled feature columns
-    # --------------------------------------------------------
 
     scaled_columns = [
         f"{col}_scaled"
@@ -161,10 +113,6 @@ for _, row in splits.iterrows():
     ]
 
     df[scaled_columns] = pd.NA
-
-    # --------------------------------------------------------
-    # Transform only rows with complete feature data
-    # --------------------------------------------------------
 
     if valid_mask.any():
 
@@ -180,15 +128,7 @@ for _, row in splits.iterrows():
             scaled_columns
         ] = scaled_values
 
-    # --------------------------------------------------------
-    # Validity flag
-    # --------------------------------------------------------
-
     df["valid_for_model"] = valid_mask
-
-    # --------------------------------------------------------
-    # Save
-    # --------------------------------------------------------
 
     df.to_csv(
         output_file,
@@ -211,10 +151,6 @@ for _, row in splits.iterrows():
         f"Invalid rows: {(~valid_mask).sum():,}"
     )
 
-
-# ============================================================
-# COMPLETE
-# ============================================================
 
 print("\n" + "=" * 70)
 print("SCALING COMPLETE")

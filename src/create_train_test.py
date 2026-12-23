@@ -1,26 +1,19 @@
+from config import PROJECT_DIR, RAW_DIR
 import pandas as pd
 from pathlib import Path
 import random
 
-DATA_DIR = Path(r"C:\Users\immad\Downloads\DiB")
+DATA_DIR = Path(RAW_DIR)
 LABEL_FILE = DATA_DIR / "recording_labels.csv"
 
-OUTPUT_DIR = Path(r"C:\bridge_monitor\data\splits")
+OUTPUT_DIR = Path(PROJECT_DIR / "data" / "splits")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-# ------------------------------------------------------------
-# Load recording labels
-# ------------------------------------------------------------
 
 labels = pd.read_csv(LABEL_FILE)
 
 print("Label distribution:")
 print(labels["state"].value_counts())
 print()
-
-# ------------------------------------------------------------
-# Keep only healthy recordings
-# ------------------------------------------------------------
 
 healthy = labels[
     labels["state"] == "PRE_FRACTURE"
@@ -29,10 +22,6 @@ healthy = labels[
 healthy = healthy.sort_values("filename").reset_index(drop=True)
 
 print(f"Healthy recordings: {len(healthy)}")
-
-# ------------------------------------------------------------
-# Reproducible random split
-# ------------------------------------------------------------
 
 random.seed(42)
 
@@ -44,10 +33,6 @@ split_index = int(len(files) * 0.80)
 
 train_files = sorted(files[:split_index])
 val_files = sorted(files[split_index:])
-
-# ------------------------------------------------------------
-# Create split tables
-# ------------------------------------------------------------
 
 train_df = pd.DataFrame({
     "filename": train_files,
@@ -61,10 +46,6 @@ val_df = pd.DataFrame({
     "state": "PRE_FRACTURE"
 })
 
-# ------------------------------------------------------------
-# Test sets
-# ------------------------------------------------------------
-
 fracture = labels[
     labels["state"] == "FRACTURE_EVENT"
 ].copy()
@@ -76,10 +57,6 @@ post_fracture = labels[
 fracture["split"] = "test_fracture"
 post_fracture["split"] = "test_post_fracture"
 
-# ------------------------------------------------------------
-# Combine
-# ------------------------------------------------------------
-
 split_df = pd.concat(
     [
         train_df,
@@ -90,20 +67,12 @@ split_df = pd.concat(
     ignore_index=True
 )
 
-# ------------------------------------------------------------
-# Save
-# ------------------------------------------------------------
-
 output_file = OUTPUT_DIR / "recording_split.csv"
 
 split_df.to_csv(
     output_file,
     index=False
 )
-
-# ------------------------------------------------------------
-# Print results
-# ------------------------------------------------------------
 
 print("\n" + "=" * 70)
 print("RECORDING SPLIT")

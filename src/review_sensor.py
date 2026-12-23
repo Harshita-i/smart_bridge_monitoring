@@ -1,15 +1,12 @@
+from config import RAW_DIR
 import pandas as pd
 from pathlib import Path
 
-DATA_DIR = Path(r"C:\Users\immad\Downloads\DiB")
+DATA_DIR = Path(RAW_DIR)
 
 analysis_file = DATA_DIR / "all_sensor_analysis.csv"
 
 df = pd.read_csv(analysis_file)
-
-# ------------------------------------------------------------
-# Sensor groups
-# ------------------------------------------------------------
 
 strain_cols = [f"ch_{i}" for i in range(1, 17)]
 accel_cols = [f"ch_{i}" for i in range(18, 23)]
@@ -23,10 +20,6 @@ other_cols = [
 
 sensor_cols = strain_cols + accel_cols + other_cols
 
-
-# ------------------------------------------------------------
-# 1. Missing values
-# ------------------------------------------------------------
 
 print("\n" + "=" * 70)
 print("1. SENSOR COLUMNS WITH MISSING VALUES")
@@ -44,10 +37,6 @@ for col in sensor_cols:
             print(f"{col}: {total_missing} missing values")
 
 
-# ------------------------------------------------------------
-# 2. Infinite values
-# ------------------------------------------------------------
-
 print("\n" + "=" * 70)
 print("2. SENSOR COLUMNS WITH INFINITE VALUES")
 print("=" * 70)
@@ -63,10 +52,6 @@ for col in sensor_cols:
         if total_inf > 0:
             print(f"{col}: {total_inf} infinite values")
 
-
-# ------------------------------------------------------------
-# 3. Timestamp gaps
-# ------------------------------------------------------------
 
 print("\n" + "=" * 70)
 print("3. RECORDINGS WITH TIMESTAMP GAPS > 0.01 SECONDS")
@@ -89,10 +74,6 @@ if gap_col in df.columns:
         print(gaps.to_string(index=False))
 
 
-# ------------------------------------------------------------
-# 4. Sensor ranges
-# ------------------------------------------------------------
-
 print("\n" + "=" * 70)
 print("4. GLOBAL SENSOR RANGES")
 print("=" * 70)
@@ -114,10 +95,6 @@ for col in sensor_cols:
         f"max = {global_max:.6g}"
     )
 
-
-# ------------------------------------------------------------
-# 5. Largest absolute values
-# ------------------------------------------------------------
 
 print("\n" + "=" * 70)
 print("5. RECORDINGS WITH EXTREME SENSOR VALUES")

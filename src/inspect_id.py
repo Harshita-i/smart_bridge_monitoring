@@ -1,7 +1,8 @@
+from config import RAW_DIR
 import pandas as pd
 from pathlib import Path
 
-RAW_DIR = Path(r"C:\Users\immad\Downloads\DiB")
+RAW_DIR = Path(RAW_DIR)
 
 files = [
     f for f in RAW_DIR.glob("*.csv")

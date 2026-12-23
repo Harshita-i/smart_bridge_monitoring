@@ -1,39 +1,28 @@
+from config import PROJECT_DIR, RAW_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
 
-# ============================================================
-# PATHS
-# ============================================================
+RAW_DIR = Path(RAW_DIR)
 
-RAW_DIR = Path(r"C:\Users\immad\Downloads\DiB")
-
-OUTPUT_DIR = Path(r"C:\bridge_monitor\data\processed")
+OUTPUT_DIR = Path(PROJECT_DIR / "data" / "processed")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-
-# ============================================================
-# SENSOR CHANNELS
-# ============================================================
 
 STRAIN_COLS = [f"ch_{i}" for i in range(1, 17)]
 
 ACCEL_COLS = [f"ch_{i}" for i in range(18, 23)]
 
 OTHER_COLS = [
-    "ch_25",   # inclinometer
-    "ch_28",   # wind direction
-    "ch_29",   # wind speed
-    "ch_30",   # temperature
+    "ch_25",
+    "ch_28",
+    "ch_29",
+    "ch_30",
 ]
 
 SENSOR_COLS = STRAIN_COLS + ACCEL_COLS + OTHER_COLS
 
-
-# ============================================================
-# RAW RECORDINGS
-# ============================================================
 
 EXCLUDED_FILES = {
     "dataset_summary.csv",
@@ -52,19 +41,11 @@ csv_files = sorted(
 print(f"Found {len(csv_files)} raw recordings.")
 
 
-# ============================================================
-# PROCESS EACH RECORDING
-# ============================================================
-
 for file_path in csv_files:
 
     print(f"\nProcessing: {file_path.name}")
 
     df = pd.read_csv(file_path)
-
-    # --------------------------------------------------------
-    # Timestamp
-    # --------------------------------------------------------
 
     df["ts"] = pd.to_datetime(
         df["ts"],
@@ -73,10 +54,6 @@ for file_path in csv_files:
 
     df = df.sort_values("ts").reset_index(drop=True)
 
-
-    # --------------------------------------------------------
-    # Keep only required columns + metadata
-    # --------------------------------------------------------
 
     metadata_cols = [
         "ts",
@@ -94,10 +71,6 @@ for file_path in csv_files:
     df = df[keep_cols].copy()
 
 
-    # --------------------------------------------------------
-    # Convert sensor columns to numeric
-    # --------------------------------------------------------
-
     for col in SENSOR_COLS:
 
         if col in df.columns:
@@ -108,19 +81,6 @@ for file_path in csv_files:
             )
 
 
-    # ========================================================
-    # INVALID / SENTINEL VALUES
-    # ========================================================
-
-    # --------------------------------------------------------
-    # ch_12
-    #
-    # Observed sentinel:
-    # -1,000,000
-    #
-    # Treat this as invalid/missing in the processed copy.
-    # --------------------------------------------------------
-
     if "ch_12" in df.columns:
 
         invalid_ch12 = (
@@ -129,15 +89,6 @@ for file_path in csv_files:
 
         df.loc[invalid_ch12, "ch_12"] = np.nan
 
-
-    # --------------------------------------------------------
-    # Very large sentinel-like value
-    #
-    # 8e15 was observed in ch_11, ch_12 and ch_22.
-    #
-    # We mark it invalid rather than allowing it to dominate
-    # model scaling.
-    # --------------------------------------------------------
 
     for col in ["ch_11", "ch_12", "ch_22"]:
 
@@ -153,37 +104,12 @@ for file_path in csv_files:
             ] = np.nan
 
 
-    # --------------------------------------------------------
-    # Other extreme value observed in ch_12
-    #
-    # The March 2 recording contains values around -1e4 to
-    # -1.7e4. We do NOT automatically classify these as invalid
-    # because we have not established a documented physical
-    # range for this channel.
-    # --------------------------------------------------------
-
-
-    # ========================================================
-    # INVALID-VALUE FLAGS
-    # ========================================================
-
     for col in ["ch_11", "ch_12", "ch_22"]:
 
         if col in df.columns:
 
-            # 1 = value was replaced by NaN
-            # 0 = value was retained
-
-            # We cannot reconstruct the original value after
-            # replacement, so this flag is created before
-            # replacement in the next version if needed.
-
             pass
 
-
-    # ========================================================
-    # TIMESTAMP GAPS
-    # ========================================================
 
     df["time_diff_seconds"] = (
         df["ts"]
@@ -191,19 +117,10 @@ for file_path in csv_files:
         .dt.total_seconds()
     )
 
-    # Expected sampling interval ≈ 0.005 seconds.
-    #
-    # A gap greater than 0.01 seconds means we should not
-    # create an ML sequence across that boundary.
-
     df["timestamp_gap"] = (
         df["time_diff_seconds"] > 0.01
     )
 
-
-    # --------------------------------------------------------
-    # Segment ID
-    # --------------------------------------------------------
 
     df["segment_id"] = (
         df["timestamp_gap"]
@@ -212,10 +129,6 @@ for file_path in csv_files:
         .cumsum()
     )
 
-
-    # ========================================================
-    # SAVE
-    # ========================================================
 
     output_file = OUTPUT_DIR / file_path.name
 
@@ -233,10 +146,6 @@ for file_path in csv_files:
         f"Segments: {df['segment_id'].nunique()}"
     )
 
-
-# ============================================================
-# COMPLETE
-# ============================================================
 
 print("\n" + "=" * 70)
 print("PREPROCESSING COMPLETE")

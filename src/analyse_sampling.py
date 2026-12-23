@@ -1,8 +1,9 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-DATA_DIR = Path(r"C:\bridge_monitor\data\processed")
+DATA_DIR = Path(PROJECT_DIR / "data" / "processed")
 
 files = sorted(DATA_DIR.glob("*.csv"))
 

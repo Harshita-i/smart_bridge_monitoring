@@ -1,35 +1,23 @@
+from config import RAW_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-# ============================================================
-# PATHS
-# ============================================================
-
-DATA_DIR = Path(r"C:\Users\immad\Downloads\DiB")
+DATA_DIR = Path(RAW_DIR)
 OUTPUT_FILE = DATA_DIR / "all_sensor_analysis.csv"
-
-# ============================================================
-# SENSOR CHANNELS
-# Based on the dataset channel mapping we established
-# ============================================================
 
 STRAIN_COLS = [f"ch_{i}" for i in range(1, 17)]
 ACCEL_COLS = [f"ch_{i}" for i in range(18, 23)]
 
 OTHER_COLS = [
-    "ch_25",   # inclinometer
-    "ch_28",   # wind direction
-    "ch_29",   # wind speed
-    "ch_30",   # air temperature
+    "ch_25",
+    "ch_28",
+    "ch_29",
+    "ch_30",
 ]
 
 SENSOR_COLS = STRAIN_COLS + ACCEL_COLS + OTHER_COLS
 
-
-# ============================================================
-# FIND RAW CSV FILES
-# ============================================================
 
 csv_files = sorted(
     p for p in DATA_DIR.glob("*.csv")
@@ -45,10 +33,6 @@ csv_files = sorted(
 print(f"Found {len(csv_files)} raw CSV files.\n")
 
 
-# ============================================================
-# ANALYZE EACH FILE
-# ============================================================
-
 results = []
 
 for file_path in csv_files:
@@ -62,10 +46,6 @@ for file_path in csv_files:
         "rows": len(df),
         "columns": len(df.columns)
     }
-
-    # --------------------------------------------------------
-    # Timestamp information
-    # --------------------------------------------------------
 
     if "ts" in df.columns:
 
@@ -82,10 +62,6 @@ for file_path in csv_files:
             row["timestamp_gaps_gt_0.01s"] = int(
                 (diffs > 0.01).sum()
             )
-
-    # --------------------------------------------------------
-    # Sensor analysis
-    # --------------------------------------------------------
 
     for col in SENSOR_COLS:
 
@@ -105,17 +81,12 @@ for file_path in csv_files:
         row[f"{col}_mean"] = values.mean()
         row[f"{col}_std"] = values.std()
 
-        # Number of infinite values
         row[f"{col}_inf"] = int(
             np.isinf(values).sum()
         )
 
     results.append(row)
 
-
-# ============================================================
-# SAVE RESULTS
-# ============================================================
 
 result_df = pd.DataFrame(results)
 

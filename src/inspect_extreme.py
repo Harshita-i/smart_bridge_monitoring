@@ -1,10 +1,10 @@
+from config import RAW_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-DATA_DIR = Path(r"C:\Users\immad\Downloads\DiB")
+DATA_DIR = Path(RAW_DIR)
 
-# Sensors that showed suspicious ranges
 CHECKS = {
     "ch_11": lambda x: (x.abs() > 10000),
     "ch_12": lambda x: (x.abs() > 10000),

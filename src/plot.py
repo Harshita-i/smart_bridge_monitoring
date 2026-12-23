@@ -3,10 +3,6 @@ import os
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# -----------------------------------
-# 1. File paths and threshold
-# -----------------------------------
-
 RESULTS_FILE = "models/test_anomaly_results.csv"
 TIMESTAMP_FILE = "models/fracture_sequence_timestamps.csv"
 THRESHOLD_FILE = "models/anomaly_threshold.txt"
@@ -21,10 +17,6 @@ FRACTURE_FILENAME = "2023_03_09T23_45_25_sequences.npz"
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# -----------------------------------
-# 2. Load actual model results
-# -----------------------------------
-
 results = pd.read_csv(RESULTS_FILE)
 timestamps = pd.read_csv(TIMESTAMP_FILE)
 
@@ -33,10 +25,6 @@ with open(THRESHOLD_FILE, "r") as f:
 
 print("Results columns:", results.columns.tolist())
 print("Timestamp columns:", timestamps.columns.tolist())
-
-# -----------------------------------
-# 3. Select fracture recording
-# -----------------------------------
 
 fracture = results[
     (results["split"] == "test_fracture") &
@@ -52,12 +40,7 @@ if len(fracture) != len(timestamps):
         f"{len(timestamps)} timestamps."
     )
 
-# Match sequence order with timestamp mapping
 fracture["sequence_index"] = range(len(fracture))
-
-# -----------------------------------
-# 4. Merge timestamps and errors
-# -----------------------------------
 
 df = pd.merge(
     fracture,
@@ -74,10 +57,6 @@ print("\nTotal fracture sequences:", len(df))
 print("Threshold:", threshold)
 print("Maximum reconstruction error:",
       df["reconstruction_error"].max())
-
-# -----------------------------------
-# 5. Plot reconstruction error
-# -----------------------------------
 
 plt.figure(figsize=(13, 6))
 
@@ -96,7 +75,6 @@ plt.axhline(
     label=f"Anomaly threshold = {threshold:.6f}"
 )
 
-# Log scale makes both small errors and large spikes visible
 plt.yscale("log")
 
 plt.xlabel("Time")
@@ -110,10 +88,6 @@ plt.grid(True, alpha=0.3)
 plt.legend()
 plt.xticks(rotation=30)
 plt.tight_layout()
-
-# -----------------------------------
-# 6. Save high-resolution figure
-# -----------------------------------
 
 plt.savefig(
     OUTPUT_FILE,

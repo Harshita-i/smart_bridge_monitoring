@@ -1,8 +1,9 @@
+from config import PROJECT_DIR
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-PROCESSED_DIR = Path(r"C:\bridge_monitor\data\processed")
+PROCESSED_DIR = Path(PROJECT_DIR / "data" / "processed")
 
 files = sorted(PROCESSED_DIR.glob("*.csv"))
 
@@ -14,7 +15,6 @@ for file_path in files:
 
     df = pd.read_csv(file_path)
 
-    # Parse timestamp again
     df["ts"] = pd.to_datetime(df["ts"], format="mixed")
 
     result = {
@@ -25,13 +25,11 @@ for file_path in files:
         "end": df["ts"].max(),
     }
 
-    # Count NaNs introduced/remaining in important sensors
     for col in ["ch_11", "ch_12", "ch_22"]:
 
         if col in df.columns:
             result[f"{col}_NaN"] = int(df[col].isna().sum())
 
-    # Check whether huge values still exist
     for col in ["ch_11", "ch_12", "ch_22"]:
 
         if col in df.columns:
@@ -40,7 +38,6 @@ for file_path in files:
 
             result[f"{col}_huge"] = int(huge.sum())
 
-    # Timestamp gaps
     if "timestamp_gap" in df.columns:
         result["timestamp_gaps"] = int(
             df["timestamp_gap"].sum()
